@@ -89,6 +89,11 @@ final class WakeSchedule {
         firedAt = SystemClock.elapsedRealtime();
     }
 
+    /** When the alarm last fired (elapsedRealtime), or {@link #NEVER}. */
+    static long firedAt() {
+        return firedAt;
+    }
+
     static boolean pageWanted() {
         return pageWanted(firedAt, SystemClock.elapsedRealtime());
     }

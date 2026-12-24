@@ -36,6 +36,7 @@
             android:layout_marginTop="2dp"
             android:layout_marginBottom="28dp"
             android:fontFamily="@font/outfit"
+            android:fontVariationSettings="'wght' 400"
             android:text="@string/settings_back_hint"
             android:textColor="#80FFFFFF"
             android:textSize="13sp" />
@@ -236,6 +237,21 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/rowSnow"
+                        style="@style/SettingsRow"
+                        android:nextFocusLeft="@id/catAppearance"
+                        android:nextFocusRight="@id/rowSnow">
+
+                        <TextView
+                            style="@style/SettingsRowLabel"
+                            android:text="@string/settings_snow" />
+
+                        <TextView
+                            android:id="@+id/valSnow"
+                            style="@style/SettingsRowValue" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/rowHidden"
                         style="@style/SettingsRow"
                         android:nextFocusDown="@+id/rowPhone"
@@ -269,8 +285,9 @@
                         android:layout_marginStart="4dp"
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/outfit"
+                        android:fontVariationSettings="'wght' 400"
                         android:text="@string/settings_appearance_hint"
-                        android:textColor="#66FFFFFF"
+                        android:textColor="#80FFFFFF"
                         android:textSize="13sp" />
                 </LinearLayout>
                 </ScrollView>
@@ -299,6 +316,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:fontFamily="@font/outfit"
+                        android:fontVariationSettings="'wght' 400"
                         android:text="@string/settings_about_desc"
                         android:textColor="#80FFFFFF"
                         android:textSize="14sp" />

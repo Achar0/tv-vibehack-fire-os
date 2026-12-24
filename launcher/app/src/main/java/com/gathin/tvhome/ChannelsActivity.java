@@ -78,7 +78,7 @@ public class ChannelsActivity extends Activity {
         channelView.setAdapter(new ChannelAdapter());
 
         String url = getIntent().getStringExtra(EXTRA_URL);
-        File cache = new File(getCacheDir(), "iptv.m3u8");
+        File cache = new File(getCacheDir(), cacheName(url));
         boolean haveCache = cache.isFile() && cache.length() > 0;
         if (haveCache) show(read(cache));
         if (url != null && (!haveCache || System.currentTimeMillis() - cache.lastModified() > FRESH_MS)) {
@@ -92,6 +92,11 @@ public class ChannelsActivity extends Activity {
                 });
             });
         }
+    }
+
+    /** One saved list per address, so a new address in config.xml never shows the old one's channels. */
+    static String cacheName(String url) {
+        return "iptv-" + Integer.toHexString(String.valueOf(url).hashCode()) + ".m3u8";
     }
 
     @Override

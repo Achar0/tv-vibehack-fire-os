@@ -29,6 +29,7 @@
         android:layout_marginTop="2dp"
         android:layout_marginBottom="20dp"
         android:fontFamily="@font/outfit"
+        android:fontVariationSettings="'wght' 400"
         android:text="@string/channels_hint"
         android:textColor="#80FFFFFF"
         android:textSize="13sp" />

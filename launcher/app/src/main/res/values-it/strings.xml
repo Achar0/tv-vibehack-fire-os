@@ -65,4 +65,7 @@
     <string name="settings_hidden_count">%d · OK le mostra</string>
     <string name="settings_phone">Controllo dal telefono</string>
     <string name="phone_scan">Inquadra col telefono (stessa Wi-Fi)</string>
+    <string name="settings_snow">Neve nelle feste</string>
+    <string name="merry_christmas">Buon Natale</string>
+    <string name="happy_new_year">Buon anno</string>
 </resources>

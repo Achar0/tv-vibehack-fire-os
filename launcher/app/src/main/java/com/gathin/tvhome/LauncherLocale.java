@@ -60,6 +60,12 @@ final class LauncherLocale {
         }
     }
 
+    /** Names days and months in the launcher language again: Android goes back to the TV's when it opens a window. */
+    static void useForDates(Context ctx) {
+        String code = effective(ctx);
+        if (code != null) Locale.setDefault(locale(code));
+    }
+
     /**
      * {@code base} with the launcher language applied; use from attachBaseContext. Only the locale is
      * overridden, so font scale, density and UI mode still follow the TV. The process default locale is
@@ -69,7 +75,7 @@ final class LauncherLocale {
         String code = effective(base);
         if (code == null) return base;
         Locale l = locale(code);
-        Locale.setDefault(l);
+        useForDates(base);
         Configuration override = new Configuration();
         override.setLocales(new LocaleList(l));
         return base.createConfigurationContext(override);

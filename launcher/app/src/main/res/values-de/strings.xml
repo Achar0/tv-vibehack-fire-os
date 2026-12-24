@@ -65,4 +65,7 @@
     <string name="settings_hidden_count">%d · OK zeigt sie</string>
     <string name="settings_phone">Handy-Steuerung</string>
     <string name="phone_scan">Mit dem Handy scannen (gleiches WLAN)</string>
+    <string name="settings_snow">Schnee an Feiertagen</string>
+    <string name="merry_christmas">Frohe Weihnachten</string>
+    <string name="happy_new_year">Frohes neues Jahr</string>
 </resources>
