@@ -5,12 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LIST="${1:?usage: restore-firetv.sh <debloat list>}"
-T="${TV_HOST:?set TV_HOST}:5555"
+T="${TV_HOST:?set TV_HOST}"; [[ $T == *:* ]] || T="$T:5555"
+. tools/home-service.sh
 adb connect "$T" >/dev/null
 grep -vE '^\s*(#|$)' "$LIST" | sed -E 's/\s+#.*$//' | while read -r p; do
   printf '%s: ' "$p"; adb -s "$T" shell pm enable "$p" </dev/null   # one pm call per package
 done
-adb -s "$T" shell settings delete secure enabled_accessibility_services
+home_service_off
+adb -s "$T" shell settings delete secure screensaver_components >/dev/null   # it pointed at the launcher's clock
 adb -s "$T" shell pm uninstall com.gathin.tvhome || true
 adb -s "$T" shell input keyevent KEYCODE_HOME
 adb -s "$T" shell pm list packages -d
