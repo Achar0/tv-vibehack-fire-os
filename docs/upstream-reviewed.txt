@@ -1,0 +1,6 @@
+# The projects this launcher comes from, and the last version whose changes were looked at for this one.
+# tools/upstream-news.sh lists what is newer. After a review, write the new version here.
+#
+# repository            version or commit                          looked at on
+Gathin23/cleanyourtv    v3.8.0                                     2026-12-24
+benfirad/tv-vibehack    7e73b01d68e2c84574e4aee88a3a92f722e3e15d   2026-12-24
