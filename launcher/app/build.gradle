@@ -25,6 +25,11 @@ android {
             // Same key as the debug build, so the release APK installs over the one on the TV.
             signingConfig signingConfigs.debug
         }
+        // For tools/virtual_tv.py: the debug build with that script's test page in place of the NAS page
+        // (src/virtualTv).
+        virtualTv {
+            initWith debug
+        }
     }
 
     lint {

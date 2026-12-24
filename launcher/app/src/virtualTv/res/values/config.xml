@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The build tools/virtual_tv.py puts on the virtual TV: that script serves a test page in place of the NAS page. -->
+<resources>
+    <string name="nas_page_url" translatable="false">http://127.0.0.1:3001/tv</string>
+</resources>
