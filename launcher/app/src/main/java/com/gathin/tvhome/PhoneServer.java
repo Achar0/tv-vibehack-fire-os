@@ -16,6 +16,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -156,7 +157,7 @@ final class PhoneServer {
         }
         int length = 0;
         for (String h = readLine(in, deadline); !h.isEmpty(); h = readLine(in, deadline)) {
-            if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
+            if (h.toLowerCase(Locale.ROOT).startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
         }
         if (length < 0 || length > MAX_BODY) return;
         byte[] body = new byte[length];
