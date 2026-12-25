@@ -166,8 +166,6 @@ The background-restriction test ran twice for 10 minutes each: three Home presse
 
 ## 10. Known limits
 
-- Each language change keeps about 1 MB of memory until the next restart (measured on Dec 25: 12 changes, 12 MB; the
-  old screen itself is let go). Changing language is rare, and nothing else rebuilds the screen.
 - Graphics memory is about 9 MB above the old build at a fresh start; total RAM is still lower.
 - Reinstalling an older build that lacks `WRITE_SECURE_SETTINGS` drops the grant;
   `build-and-install-firetv.sh` re-grants it.
@@ -212,10 +210,12 @@ defects, then with the new one.
 |---|---|---|
 | With the NAS page open, Android ended its web engine to free memory: the launcher died with it, and so did the Home service | Nothing answered `onRenderProcessGone`, and then Android ends the whole app | The clock stays on screen and the page is tried again later. Launcher and service don't notice |
 | After a **force stop** the Home service stayed off for good, marked as crashed | Android turns off a force-stopped app's accessibility services and only a computer could turn them on again | The launcher notices when it opens and takes its service out of Android's list and puts it back (it has the permission for the ADB switch already) |
-| After one screensaver with the NAS page, the launcher kept 105–118 MB until the next reboot | A web view leaves its engine loaded in the process that opened it | Screensaver and page have a process of their own, which ends 2 s after them. The launcher stays at 43 MB |
-| Memory was never given back while an app was in front | Nothing reacted to Android's memory warnings | Low: the wallpaper goes. Critical: the tiles too (45 → 40 MB). Both are back when Home opens, with the focus where it was |
+| After one screensaver with the NAS page, the launcher kept 105–118 MB until the next reboot | A web view leaves its engine loaded in the process that opened it | Screensaver and page have a process of their own, which ends 2 s after them. The launcher stays at 42 MB |
+| Memory was never given back while an app was in front | Nothing reacted to Android's memory warnings | Low: the wallpaper goes. Critical: the tiles too (41 → 36 MB). Both are back when Home opens, with the focus where it was |
 | The install and restore scripts erased other apps' accessibility services | They deleted the whole list | They only touch this launcher's entry |
 | Going back to an earlier build restored only the first of the saved settings | `adb shell` inside `while read` swallowed the rest of the file: the same trap as in section 8 | Fixed, and tried from start to end |
+| Every language change kept 1 MB for good, and every time the tiles were made again 20 KB each | `android:fontVariationSettings` on a text builds a font of its own (about 25 KB), and Android's caches keep it. Found with Google's `heap_profile` | Each weight is one font in `res/font`, shared by all texts. Same screens, pixel by pixel; 16 releases now cost 0.1 MB instead of 0.9, a language change 0.2 instead of 1 |
+| After a force stop the install script said "Installed" and the Home service stayed off | Android had marked it as crashed, and the script only read the list of enabled services | It turns the service on, off and on, and waits until it really runs |
 | Right at the end of a row jumped to the top bar | Android looks for the nearest view in that direction | Left and Right stay in the row |
 | Clock screensaver in English, 12-hour, with the launcher in Italian | A screensaver doesn't inherit the launcher's language | It follows it |
 

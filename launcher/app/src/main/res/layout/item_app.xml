@@ -45,8 +45,7 @@
             android:ellipsize="end"
             android:textColor="#FFFFFFFF"
             android:textSize="13sp"
-            android:fontFamily="@font/outfit"
-            android:fontVariationSettings="'wght' 500"
+            android:fontFamily="@font/outfit_500"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -63,8 +62,7 @@
         android:translationY="-4dp"
         android:textColor="#F2FFFFFF"
         android:textSize="13sp"
-        android:fontFamily="@font/outfit"
-        android:fontVariationSettings="'wght' 450"
+        android:fontFamily="@font/outfit_450"
         android:letterSpacing="0.01"
         android:shadowColor="#CC000000"
         android:shadowRadius="4"

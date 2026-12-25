@@ -143,10 +143,18 @@ def install():
     # The Home key goes to Amazon's stand-in, never straight to the launcher: the same as on a Fire TV
     sh('pm disable-user --user 0 com.google.android.tvlauncher')
     sh('cmd package set-home-activity com.amazon.tv.launcher/.ui.HomeActivity_vNext')
-    sh(f'settings delete secure enabled_accessibility_services; sleep 1; settings put secure '
-       f'enabled_accessibility_services {HOME_SERVICE}; settings put secure accessibility_enabled 1')
+    home_service_on()
     sh(f'am start -n {APP}/.MainActivity')
     print('The launcher is on the virtual TV.')
+
+
+def home_service_on():
+    """On, off, on: a force stop marks the service as crashed until Android sees it leave the list."""
+    on = f'settings put secure enabled_accessibility_services {HOME_SERVICE}; settings put secure accessibility_enabled 1'
+    sh(f'{on}; sleep 1; settings delete secure enabled_accessibility_services; sleep 1; {on}')
+    if not wait_for(service_runs, 15):
+        sys.exit('The Home service does not start. Look at: adb logcat -b crash')
+    time.sleep(1)   # the launcher notes that it is on, to put it back after a force stop
 
 
 def keys(*names):
@@ -238,6 +246,10 @@ def check():
 
     serve_page()
     sh('logcat -b crash -c; input keyevent KEYCODE_WAKEUP')
+    # As install leaves it: the random keys of the last check may have hidden every tile
+    sh(f'am force-stop {APP}; run-as {APP} rm -f shared_prefs/tvhome_prefs.xml')
+    sh(f'pm grant {APP} android.permission.WRITE_SECURE_SETTINGS')
+    home_service_on()
     sh(f'am force-stop {APP}')
     sh(f'am start -n {APP}/.MainActivity')
     expect('opens on Home', wait_for(lambda: in_front('MainActivity'), 20))

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Outfit at weight 600, shared by every text that uses it. android:fontVariationSettings on a TextView builds a new
+     font (about 25 KB) for each one, and Android keeps it. fontWeight stays 400: it only says "do not embolden". -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/outfit"
+        android:fontStyle="normal"
+        android:fontVariationSettings="'wght' 600"
+        android:fontWeight="400" />
+</font-family>

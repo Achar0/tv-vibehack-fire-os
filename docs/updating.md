@@ -35,7 +35,13 @@ Things that are easy to break:
 - **`nas_page_url` and `network_security_config.xml`** name the same address. A unit test compares them.
 - **`versionCode` stays 2.** An equal version installs over the one on the TV in both directions; a lower one would
   need a downgrade, which Fire OS refuses. That is what makes the rollback possible.
+- **Fonts**: a weight is a file in `res/font` (`@font/outfit_500`), shared by every text. `fontVariationSettings` on a
+  text builds a font of its own, and Android keeps it. A unit test looks for that.
 - **Text** goes in `strings.xml` in English, Italian, Chinese and German.
+
+If its memory grows, Google's [`heap_profile`](https://perfetto.dev/docs/data-sources/native-heap-profiler) says which
+code holds it: on the virtual TV run `heap_profile android -n com.gathin.tvhome -d 40000`, meanwhile repeat the action
+twenty times, and look at what was not freed. `dumpsys meminfo` only says how much. It took one run to find the fonts.
 
 ## Installing it on the Fire TV
 

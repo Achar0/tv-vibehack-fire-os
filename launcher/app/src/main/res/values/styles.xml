@@ -17,8 +17,7 @@
         <item name="android:background">@drawable/pill_bg</item>
         <item name="android:textColor">@drawable/pill_text</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:fontFamily">@font/outfit</item>
-        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/outfit_500</item>
         <item name="android:letterSpacing">0.01</item>
         <item name="android:drawablePadding">9dp</item>
         <item name="android:drawableTint">@drawable/pill_text</item>
@@ -36,8 +35,7 @@
         <item name="android:background">@drawable/setting_option_bg</item>
         <item name="android:textColor">@drawable/setting_option_text</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:fontFamily">@font/outfit</item>
-        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/outfit_500</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
@@ -62,8 +60,7 @@
         <item name="android:duplicateParentState">true</item>
         <item name="android:textColor">@drawable/setting_option_text</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:fontFamily">@font/outfit</item>
-        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/outfit_500</item>
     </style>
 
     <style name="SettingsRowValue">
@@ -73,8 +70,6 @@
         <item name="android:textColor">@drawable/setting_option_text</item>
         <item name="android:alpha">0.75</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:fontFamily">@font/outfit</item>
-        <!-- Without a weight this font draws its thinnest one, unreadable from the sofa. -->
-        <item name="android:fontVariationSettings">\'wght\' 400</item>
+        <item name="android:fontFamily">@font/outfit_400</item>
     </style>
 </resources>

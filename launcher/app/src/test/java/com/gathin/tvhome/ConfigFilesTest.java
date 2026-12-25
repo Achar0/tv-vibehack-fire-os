@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -10,7 +11,10 @@ import org.w3c.dom.NodeList;
 
 import java.io.File;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -37,6 +41,20 @@ public class ConfigFilesTest {
         NodeList domains = elements("xml/network_security_config.xml", "domain");
         for (int i = 0; i < domains.getLength(); i++) allowed.add(domains.item(i).getTextContent().trim());
         assertTrue(url + " is not in network_security_config.xml " + allowed, allowed.contains(URI.create(url).getHost()));
+    }
+
+    /**
+     * A weight set on the text itself builds a font for each text, which Android then keeps (25 KB each, every time a
+     * tile or a screen is made). Without any weight Outfit draws its thinnest, unreadable from the sofa.
+     */
+    @Test
+    public void textsShareTheFontsOfResFont() throws Exception {
+        List<File> files = new ArrayList<>(Arrays.asList(new File("src/main/res/layout").listFiles()));
+        files.add(new File("src/main/res/values/styles.xml"));
+        for (File f : files) {
+            String xml = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            assertFalse(f + ": use @font/outfit_<weight>", xml.contains("fontVariationSettings") || xml.matches("(?s).*@font/outfit[\"<].*"));
+        }
     }
 
     @Test

@@ -15,8 +15,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/outfit"
-        android:fontVariationSettings="'wght' 600"
+        android:fontFamily="@font/outfit_600"
         android:letterSpacing="-0.02"
         android:text="@string/channels_title"
         android:textColor="#FFFFFFFF"
@@ -28,8 +27,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="20dp"
-        android:fontFamily="@font/outfit"
-        android:fontVariationSettings="'wght' 400"
+        android:fontFamily="@font/outfit_400"
         android:text="@string/channels_hint"
         android:textColor="#80FFFFFF"
         android:textSize="13sp" />
