@@ -23,7 +23,12 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Two processes. Everything runs in the launcher's own ("com.gathin.tvhome", set on each entry below) except the
+         screensaver and the NAS page, which use the default one named here and end with it (PageProcess). The default
+         has to be theirs: Android 11 opens a screensaver's window in the app's default process, whatever the
+         service says. A new activity, service or receiver therefore needs android:process="com.gathin.tvhome". -->
     <application
+        android:process=":page"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
@@ -33,6 +38,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:process="com.gathin.tvhome"
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
@@ -54,6 +60,7 @@
 
         <activity
             android:name=".ChannelsActivity"
+            android:process="com.gathin.tvhome"
             android:exported="false"
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density"
@@ -61,12 +68,13 @@
 
         <activity
             android:name=".PhoneLinkActivity"
+            android:process="com.gathin.tvhome"
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:screenOrientation="landscape" />
 
-        <!-- The NAS page opened by the alarm in WakeSchedule. -->
+        <!-- The NAS page, opened by the alarm in WakeSchedule or by Back on Home. -->
         <activity
             android:name=".TvPageActivity"
             android:exported="false"
@@ -75,7 +83,10 @@
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:screenOrientation="landscape" />
 
-        <receiver android:name=".WakeReceiver" android:exported="false" />
+        <receiver
+            android:name=".WakeReceiver"
+            android:process="com.gathin.tvhome"
+            android:exported="false" />
 
         <!-- Screensaver: set as the system one over ADB (settings put secure screensaver_components). -->
         <service
@@ -91,6 +102,7 @@
 
         <service
             android:name=".TvAccessibilityService"
+            android:process="com.gathin.tvhome"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

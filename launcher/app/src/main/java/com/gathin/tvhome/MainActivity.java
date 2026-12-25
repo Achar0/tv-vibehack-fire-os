@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -28,6 +29,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.FocusFinder;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.AnimationUtils;
 import android.view.animation.LayoutAnimationController;
 import android.widget.FrameLayout;
@@ -44,6 +46,7 @@ import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -62,6 +65,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private static final float PILL_SCALE = 1.06f;
     /** Set by setLanguage(): after recreate(), open Settings again on the Language row. */
     private static final String REOPEN_LANGUAGE = "reopen_settings_language";
+    /** After this long on Home, a Home service that is still on has connected (ServiceRepair). */
+    private static final long SERVICE_CHECK_MS = 3_000L;
+    private static final String PREF_HOLIDAY_SNOW = "holiday_snow", PREF_HOLIDAY_LAST = "holiday_last";
     private String liveTvPkg;
 
     private AppAdapter adapter;
@@ -92,6 +98,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private float density;
     /** An app was installed, removed or changed since the tiles were built (packageWatcher). */
     private boolean appsChanged;
+    /** Home is on screen, if only partly (onStart to onStop). */
+    private boolean visible;
+    /** The tiles were given back to save memory while one of them had the focus: it gets it back with them. */
+    private boolean refocusTile;
+    /** The holiday snow while it falls. */
+    private SnowfallView snow;
     private final BroadcastReceiver packageWatcher = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -99,7 +111,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         }
     };
 
+    /** What the phone page changes. */
+    private final PhoneServer.Host phoneHost = new PhoneServer.Host() {
+        @Override public List<PhoneProtocol.Tile> tiles() { return adapter.phoneTiles(); }
+        @Override public void setOrder(List<String> ids) { adapter.setPhoneOrder(ids); afterPhoneChange(); }
+        @Override public void setHidden(String id, boolean hidden) { adapter.setPhoneHidden(id, hidden); afterPhoneChange(); }
+        @Override public void rename(String id, String name) { adapter.renameTile(id, name); afterPhoneChange(); }
+    };
+    /** Hides the glass and the app's name and lowers the dock when focus leaves the tiles. */
+    private final ViewTreeObserver.OnGlobalFocusChangeListener focusWatcher = (oldF, newF) -> {
+        boolean onTile = isTile(newF);
+        if (!onTile) {
+            hideGlass();
+            hideHero();
+        }
+        setDockPeek(!onTile, true);
+    };
+
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable serviceCheck = () -> ServiceRepair.check(this);
     private final Runnable minuteTick = new Runnable() {
         @Override
         public void run() {
@@ -148,12 +178,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
                 AnimationUtils.loadAnimation(this, R.anim.tile_enter), 0.06f));
         adapter = new AppAdapter(this, this, COLUMNS);
         grid.setAdapter(adapter);
-        PhoneServer.setHost(new PhoneServer.Host() {
-            @Override public List<PhoneProtocol.Tile> tiles() { return adapter.phoneTiles(); }
-            @Override public void setOrder(List<String> ids) { adapter.setPhoneOrder(ids); afterPhoneChange(); }
-            @Override public void setHidden(String id, boolean hidden) { adapter.setPhoneHidden(id, hidden); afterPhoneChange(); }
-            @Override public void rename(String id, String name) { adapter.renameTile(id, name); afterPhoneChange(); }
-        });
+        PhoneServer.setHost(phoneHost);
         // Installs and removals (Aurora Store, TV Bro, adb) change the tiles; rebuilt on the next resume.
         IntentFilter pkgs = new IntentFilter();
         pkgs.addAction(Intent.ACTION_PACKAGE_ADDED);
@@ -226,17 +251,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         btnWifi.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
 
-        // Hide the glass/hero and peek the dock when focus leaves the tiles.
-        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
-            boolean onTile = newF != null && newF.getId() == R.id.card;
-            if (!onTile) {
-                hideGlass();
-                hideHero();
-                setDockPeek(true, true);
-            } else {
-                setDockPeek(false, true);
-            }
-        });
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(focusWatcher);
+    }
+
+    private static boolean isTile(View v) {
+        return v != null && v.getId() == R.id.card;
     }
 
     @Override
@@ -248,6 +267,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
 
     /** Position of the tile being moved, or -1. */
     private int movingPos = -1;
+    private Toast moveHint;
     /** The OK / Back that ended Move mode: its key-up must not click the tile or go back. */
     private int swallowUpOf;
 
@@ -313,10 +333,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
 
     /** The phone changed the tiles: a tile being carried no longer sits where we think, and the name above the dock may be old. */
     private void afterPhoneChange() {
-        if (movingPos >= 0) {
-            movingPos = -1;
-            grid.post(this::dimForMove);
-        }
+        endMove();
         if (hasWindowFocus() && openOverlay() == null && adapter.getItemCount() > 0) {
             focusAfterLayout(Math.min(lastFocused, adapter.getItemCount() - 1));
         }
@@ -324,7 +341,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
 
     private void startMove(int position) {
         movingPos = position;
-        Toast.makeText(this, R.string.tile_move_hint, Toast.LENGTH_LONG).show();
+        moveHint = Toast.makeText(this, R.string.tile_move_hint, Toast.LENGTH_LONG);
+        moveHint.show();
+        grid.post(this::dimForMove);
+    }
+
+    /** Puts the tile down where it is now, if one is being carried. */
+    private void endMove() {
+        if (movingPos < 0) return;
+        movingPos = -1;
+        moveHint.cancel();   // it says what the arrows do, which is no longer true
         grid.post(this::dimForMove);
     }
 
@@ -354,9 +380,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             case KeyEvent.KEYCODE_DPAD_DOWN: dy = 1; break;
             default:
                 if (Motion.isSelect(k) || k == KeyEvent.KEYCODE_BACK) {
-                    movingPos = -1;
+                    endMove();
                     swallowUpOf = k;
-                    dimForMove();
                 }
                 return true;
         }
@@ -382,11 +407,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         heroName.setAlpha(0f);
         ambient.setAlpha(0f);
 
+        boolean released = grid.getAdapter() == null;   // see releaseMemory
+        if (released) grid.setAdapter(adapter);
         if (AppAdapter.needsReload(adapter.getItemCount(), appsChanged)) {
-            boolean first = adapter.getItemCount() == 0;
+            boolean first = adapter.getItemCount() == 0 && !released;
             appsChanged = false;
             adapter.reload();
             if (first) grid.scheduleLayoutAnimation();
+        }
+        if (released && refocusTile) {
+            refocusTile = false;
+            setDockPeek(false, false);
+            focusAfterLayout(Math.min(lastFocused, adapter.getItemCount() - 1));
         }
 
         updateGreeting();
@@ -400,6 +432,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
 
         handler.removeCallbacks(minuteTick);
         handler.postDelayed(minuteTick, MINUTE_MS);
+        handler.postDelayed(serviceCheck, SERVICE_CHECK_MS);
+        playHolidayShow();
 
         // Only move focus to top bar and set peek mode on initial cold launch
         if (isInitialLaunch) {
@@ -421,14 +455,74 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         TvAccessibilityService.rememberLauncher(getWindow().getDecorView());   // what Home shows while Android holds us back
         super.onPause();
         handler.removeCallbacks(minuteTick);
+        handler.removeCallbacks(serviceCheck);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        visible = false;
+        endMove();
+        // Android announces short memory once, maybe while Home was still on screen: look at the level again now.
+        ActivityManager.RunningAppProcessInfo state = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(state);
+        releaseMemory(state.lastTrimLevel);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        releaseMemory(level);
+    }
+
+    /** Gives pictures back to the app on screen when the TV is short of memory; onResume rebuilds them. */
+    private void releaseMemory(int level) {
+        MemoryTrimPolicy.Release release = MemoryTrimPolicy.at(level, visible);
+        if (release == MemoryTrimPolicy.Release.NOTHING) return;
+        wallpaper.animate().cancel();
+        wallpaper.setImageDrawable(null);
+        currentWallpaperRes = 0;
+        if (release != MemoryTrimPolicy.Release.WALLPAPER_AND_TILES || grid.getAdapter() == null) return;
+        refocusTile = isTile(getCurrentFocus());
+        adapter.release();
+        grid.setAdapter(null);   // no layout runs while Home is covered, so the tiles' views must go by hand
+        grid.getRecycledViewPool().clear();
     }
 
     @Override
     protected void onDestroy() {
         unregisterReceiver(packageWatcher);
-        handler.removeCallbacks(minuteTick);
-        PhoneServer.setHost(null);
+        handler.removeCallbacksAndMessages(null);
+        getWindow().getDecorView().getViewTreeObserver().removeOnGlobalFocusChangeListener(focusWatcher);
+        PhoneServer.clearHost(phoneHost);
         super.onDestroy();
+    }
+
+    /** The first Home of a winter holiday: a few seconds of snow, or confetti on New Year's Day (HolidayShow). */
+    private void playHolidayShow() {
+        if (!holidaySnow() || !Motion.enabled() || openOverlay() != null) return;
+        SharedPreferences prefs = getSharedPreferences("tvhome_prefs", MODE_PRIVATE);
+        LocalDate today = LocalDate.now();
+        HolidayShow show = HolidayShow.on(today, prefs.getString(PREF_HOLIDAY_LAST, null));
+        if (show == HolidayShow.NONE) return;
+        prefs.edit().putString(PREF_HOLIDAY_LAST, today.toString()).apply();
+        play(show);
+    }
+
+    private void play(HolidayShow show) {
+        root.removeView(snow);
+        boolean confetti = show == HolidayShow.CONFETTI;
+        SnowfallView view = new SnowfallView(this, confetti);
+        snow = view;
+        root.addView(view, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        view.play(confetti ? 80 : 70, confetti ? 2_600 : 4_200, () -> root.post(() -> root.removeView(view)));
     }
 
     /** The Settings overlay when it is on screen, or null. */
@@ -495,8 +589,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             }
             return;
         }
-        View focused = getCurrentFocus();
-        if (focused != null && focused.getId() == R.id.card) {
+        if (isTile(getCurrentFocus())) {
             if (lastFocused >= COLUMNS * 2) {
                 // Return from apps grid to the dock
                 focusTile(0);
@@ -505,6 +598,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
                 View btn = findViewById(R.id.btnWifi);
                 if (btn != null) btn.requestFocus();
             }
+        } else if (getResources().getBoolean(R.bool.back_opens_nas_page) && NasPage.isConfigured(this)) {
+            // Nothing left to go back to: the NAS page, until the next key
+            startActivity(new Intent(this, TvPageActivity.class));
         }
     }
 
@@ -651,6 +747,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         return true;
     }
 
+    /** At either end of a row the focus stays: Android would look further and jump to the top bar. */
+    @Override
+    public boolean onTileSideKey(int position, int keyCode) {
+        int dx = keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
+        return TileOrder.target(position, COLUMNS, adapter.getItemCount(), dx, 0) == position;
+    }
+
     private void focusTile(int position) {
         if (adapter.getItemCount() == 0) return;
         final int pos = Math.max(0, Math.min(position, adapter.getItemCount() - 1));
@@ -683,7 +786,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         else if (hour < 17) res = R.string.good_afternoon;
         else if (hour < 22) res = R.string.good_evening;
         else res = R.string.good_night;
-        greeting.setText(res);
+        int holiday = holidaySnow() ? HolidayShow.greeting(LocalDate.now()) : 0;
+        greeting.setText(holiday != 0 ? holiday : res);
     }
 
     /** The optional stats line; only computed while Home is on screen (onResume and the minute tick). */
@@ -717,6 +821,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     public void setShowStats(boolean show) {
         getSharedPreferences("tvhome_prefs", MODE_PRIVATE).edit().putBoolean("show_stats", show).apply();
         updateStats();
+    }
+
+    @Override
+    public boolean holidaySnow() {
+        return getSharedPreferences("tvhome_prefs", MODE_PRIVATE).getBoolean(PREF_HOLIDAY_SNOW, true);
+    }
+
+    @Override
+    public void setHolidaySnow(boolean on) {
+        getSharedPreferences("tvhome_prefs", MODE_PRIVATE).edit().putBoolean(PREF_HOLIDAY_SNOW, on).apply();
+        updateGreeting();
+        if (on && Motion.enabled()) play(HolidayShow.SNOW);   // shows what the row does, in any month
+        else root.removeView(snow);
     }
 
     private void updateWallpaper() {
@@ -760,7 +877,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         }
         String text = getString(R.string.wifi);
         try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = (ConnectivityManager) getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
             Network net = cm != null ? cm.getActiveNetwork() : null;
             NetworkCapabilities caps = net != null ? cm.getNetworkCapabilities(net) : null;
             if (caps == null) {

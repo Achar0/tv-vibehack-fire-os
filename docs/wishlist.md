@@ -1,8 +1,8 @@
 # What other launchers have that we don't
 
-Compared on 2026-11-05 with:
+Compared on 2026-11-05, and again with cleanyourtv on 2026-12-24:
 
-- [cleanyourtv](https://github.com/Gathin23/cleanyourtv) 3.3
+- [cleanyourtv](https://github.com/Gathin23/cleanyourtv) 3.3, then 3.8
 - [Projectivy](https://github.com/spocky/miproja1) 4.7x
 - [FLauncher](https://gitlab.com/etienn01/flauncher) 0.18
 - Wolf Launcher (unmaintained)
@@ -14,7 +14,8 @@ Sorted by what it's worth on this stick (1.7 GB RAM, Fire OS 8) against what it 
 
 ## Worth doing
 
-All seven were built on Nov 5 (see `what-we-did.md`, section 11).
+All seven were built on Nov 5 (see `what-we-did.md`, section 11). From cleanyourtv 3.8, on Dec 24: snow in the winter
+holidays, and giving memory back while another app is in front (section 12).
 
 | # | Feature | Who has it | Why | Cost |
 |---|---|---|---|---|
@@ -40,7 +41,7 @@ All seven were built on Nov 5 (see `what-we-did.md`, section 11).
 
 | Feature | Who has it | Why not |
 |---|---|---|
-| 31 languages, right-to-left layout | cleanyourtv | en / it / zh is what's needed |
+| 36 languages, right-to-left layout | cleanyourtv | en / it / zh is what's needed |
 | Module cards, add-ons | cleanyourtv | Extra moving parts for one user |
 | HDMI / AV inputs menu, Live TV at power-on | cleanyourtv, pulgagr fork | A stick has no inputs |
 | Shell-user helper with an ADB-started process | pulgagr fork, projectivy-fast-home | Needs re-running from a computer or NAS after every reboot, with ADB kept open: a security cost. Not needed on Fire OS 8 |
@@ -49,6 +50,7 @@ All seven were built on Nov 5 (see `what-we-did.md`, section 11).
 
 - Home taken over on Fire OS 8 with no helper process; Back vs Home handling for Fire OS settings.
 - Real ADB on/off switch.
-- 0.75 MB release build, no INTERNET permission.
-- Unit tests.
-- Rollback script.
+- A page of one's own as the screensaver, and tiles arranged from a phone.
+- A 0.95 MB release build that stays under 45 MB of memory.
+- Unit tests, and a virtual TV that tries the Home key too.
+- One command to keep the installed build and one to go back to it.

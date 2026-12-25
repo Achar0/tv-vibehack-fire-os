@@ -90,7 +90,11 @@ public class TvAccessibilityService extends AccessibilityService {
         letThrough.cancel();
     }
 
-    private static TvAccessibilityService running;
+    private static volatile TvAccessibilityService running;
+
+    static boolean isRunning() {
+        return running != null;
+    }
 
     /** The package of the app on screen, or null if the service isn't running. */
     static String frontPackage() {
@@ -150,12 +154,20 @@ public class TvAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         running = this;
+        ServiceRepair.turnedOn(this);
         WakeSchedule.arm(this);   // this runs after every boot and reinstall, so the alarm is never lost
         remapMediaKeys = getResources().getBoolean(R.bool.remap_media_keys_to_stremio);
         homeOverride = getResources().getBoolean(R.bool.firetv_home_override) && isInstalled(AMAZON_LAUNCHER);
         if (homeOverride && checkSelfPermission("android.permission.READ_LOGS") == PackageManager.PERMISSION_GRANTED) {
             startLogWatch();
         }
+    }
+
+    /** Android lets go of the service when it is turned off in the TV's settings; a force stop never gets here. */
+    @Override
+    public boolean onUnbind(Intent intent) {
+        ServiceRepair.turnedOff(this);
+        return super.onUnbind(intent);
     }
 
     @Override
@@ -347,7 +359,7 @@ public class TvAccessibilityService extends AccessibilityService {
 
     private void goHome() {
         if (WakeSchedule.pageWanted()) {   // Amazon's home appeared because the scheduled alarm woke the TV
-            try { startActivity(new Intent(this, TvPageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+            try { startActivity(TvPageActivity.scheduled(this)); } catch (Exception ignored) {}
             return;
         }
         Intent i = new Intent(this, MainActivity.class);

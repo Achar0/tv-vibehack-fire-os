@@ -43,7 +43,8 @@ final class PhoneServer {
     }
 
     private static PhoneServer running;
-    private static Host host;
+    /** Set on the main thread, read by the workers. */
+    private static volatile Host host;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Context app;
@@ -59,6 +60,11 @@ final class PhoneServer {
 
     static void setHost(Host h) {
         host = h;
+    }
+
+    /** The launcher's screen {@code h} is gone; one that has already taken its place stays. */
+    static void clearHost(Host h) {
+        if (host == h) host = null;
     }
 
     /** Starts the server if needed and returns the code of the running one, or null if the port can't be opened. */

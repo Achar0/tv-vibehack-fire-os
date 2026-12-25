@@ -36,6 +36,8 @@ final class SettingsPanel {
         /** Brings back every tile hidden with the tile menu. */
         void showHiddenApps();
         void setShowStats(boolean show);
+        boolean holidaySnow();
+        void setHolidaySnow(boolean on);
     }
 
     static final String[] WALLPAPERS = {"auto", "day", "night"};
@@ -57,7 +59,7 @@ final class SettingsPanel {
     private View[] panes;
     /** First row of each pane (About has none). */
     private View[] firstRows;
-    private TextView valWallpaper, valDock, valTopBar, valLanguage, valStats, valHidden, adbState;
+    private TextView valWallpaper, valDock, valTopBar, valLanguage, valStats, valSnow, valHidden, adbState;
     /** The no-permission hint is shown once per launcher run. */
     private boolean adbHintShown;
     private int current = -1;
@@ -140,17 +142,14 @@ final class SettingsPanel {
         root = stub.inflate();
         cats = new View[]{find(R.id.catDevice), find(R.id.catAppearance), find(R.id.catAbout)};
         panes = new View[]{find(R.id.paneDevice), find(R.id.paneAppearance), find(R.id.paneAbout)};
-        // The last row is followed by a hint: show it too, as focus alone stops scrolling at the row
         android.widget.ScrollView appearance = find(R.id.paneAppearance);
-        appearance.getViewTreeObserver().addOnGlobalFocusChangeListener((before, now) -> {
-            if (now != null && now.getId() == R.id.rowPhone) appearance.post(() -> appearance.smoothScrollTo(0, appearance.getChildAt(0).getHeight()));
-        });
         firstRows = new View[]{find(R.id.rowAdb), find(R.id.rowWallpaper), null};
         valWallpaper = find(R.id.valWallpaper);
         valDock = find(R.id.valDock);
         valTopBar = find(R.id.valTopBar);
         valLanguage = find(R.id.valLanguage);
         valStats = find(R.id.valStats);
+        valSnow = find(R.id.valSnow);
         valHidden = find(R.id.valHidden);
         adbState = find(R.id.adbState);
 
@@ -172,11 +171,13 @@ final class SettingsPanel {
         View.OnFocusChangeListener rowFocus = (v, has) -> {
             Motion.focus(v, has, ROW_SCALE, liftPx(), false);
             if (has && current >= 0) cats[current].setSelected(true);
+            // The last row is followed by a hint: show it too, as focus alone stops scrolling at the row
+            if (has && v.getId() == R.id.rowPhone) appearance.post(() -> appearance.smoothScrollTo(0, appearance.getChildAt(0).getHeight()));
         };
         // OK sinks the focused row a little on key-down and lifts it back on key-up; the click still fires.
         View.OnKeyListener pressKeys = (v, keyCode, event) -> Motion.handlePress(v, keyCode, event, ROW_SCALE);
         int[] rows = {R.id.rowAdb, R.id.rowFireSettings, R.id.rowWifi, R.id.rowWallpaper, R.id.rowDock, R.id.rowTopBar,
-                R.id.rowLanguage, R.id.rowStats, R.id.rowHidden};
+                R.id.rowLanguage, R.id.rowStats, R.id.rowSnow, R.id.rowHidden, R.id.rowPhone};
         for (int id : rows) {
             find(id).setOnFocusChangeListener(rowFocus);
             find(id).setOnKeyListener(pressKeys);
@@ -203,6 +204,10 @@ final class SettingsPanel {
         find(R.id.rowPhone).setOnClickListener(v -> activity.startActivity(new android.content.Intent(activity, PhoneLinkActivity.class)));
         find(R.id.rowStats).setOnClickListener(v -> {
             host.setShowStats(!host.showStats());
+            refreshValues();
+        });
+        find(R.id.rowSnow).setOnClickListener(v -> {
+            host.setHolidaySnow(!host.holidaySnow());
             refreshValues();
         });
         find(R.id.rowTopBar).setOnClickListener(v -> {
@@ -286,6 +291,7 @@ final class SettingsPanel {
         valLanguage.setText(label(host.language(), LauncherLocale.CODES, new int[]{
                 R.string.lang_en, R.string.lang_it, R.string.lang_zh}));
         valStats.setText(host.showStats() ? R.string.adb_on : R.string.adb_off);
+        valSnow.setText(host.holidaySnow() ? R.string.adb_on : R.string.adb_off);
         int hidden = host.hiddenCount();
         valHidden.setText(hidden == 0 ? activity.getString(R.string.settings_hidden_none)
                 : activity.getString(R.string.settings_hidden_count, hidden));

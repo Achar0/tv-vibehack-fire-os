@@ -39,7 +39,8 @@ Tested on a Fire TV Stick 4K (AFTKM), Fire OS 8.1.8.2 (Android 11), from Linux w
    ```
 
    It also enables the accessibility service. Reinstalling unbinds that service and writing the same
-   setting back doesn't rebind it, so the script clears the setting first and waits for the bind.
+   setting back doesn't rebind it, so the script takes it out of Android's list, puts it back and waits for the
+   bind. Other apps' services stay as they are.
 5. Turn ADB debugging off again. The launcher and the override keep working without it.
 
 ## Undo
@@ -58,3 +59,6 @@ Re-enable a single app with `adb shell pm enable <package>`.
   Amazon app (seen with Amazon Music). Run the list again afterwards, or turn off automatic updates in
   Settings → Applications → Appstore.
 - Amazon's launcher keeps running in the background; it just isn't shown.
+- **Force stop** on this launcher (Fire TV settings → Applications) also turns its Home service off. Opening the launcher
+  once from Your Apps turns it back on.
+- Before a big Fire OS update, turn the disabled packages back on: [`updating.md`](updating.md#a-big-fire-os-update).

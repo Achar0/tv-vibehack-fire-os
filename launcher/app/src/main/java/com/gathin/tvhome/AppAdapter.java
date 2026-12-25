@@ -50,6 +50,9 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         /** Called for D-pad Up/Down on a tile. Return true when handled. */
         boolean onTileVerticalKey(int position, int keyCode);
 
+        /** Called for D-pad Left/Right on a tile. Return true to stay on it. */
+        boolean onTileSideKey(int position, int keyCode);
+
         void onInputsTileClicked();
 
         /** Hold OK on a tile: Move, Hide, App info, Uninstall. */
@@ -275,8 +278,16 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     static final String PREF_ORDER = "tile_order", PREF_HIDDEN = "hidden_tiles", PREF_NAMES = "tile_names";
     private final List<Entry> hiddenEntries = new ArrayList<>();
 
+    /** Lets go of every tile and its pictures (memory needed by the app on screen); reload() brings them back. */
+    void release() {
+        items.clear();
+        hiddenEntries.clear();
+        notifyDataSetChanged();
+    }
+
     /** Everything the phone page lists: tiles in screen order, then the hidden ones. */
     List<PhoneProtocol.Tile> phoneTiles() {
+        if (items.isEmpty()) reload();   // released while an app is on screen
         List<PhoneProtocol.Tile> out = new ArrayList<>();
         for (Entry e : items) out.add(new PhoneProtocol.Tile(e.pkg, e.label, false));
         for (Entry e : hiddenEntries) out.add(new PhoneProtocol.Tile(e.pkg, e.label, true));
@@ -373,31 +384,30 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         // Draw a private copy: changing the bounds of the drawable an ImageView shows would blank the tile.
         Drawable d = live.getConstantState() != null ? live.getConstantState().newDrawable().mutate() : live;
         Rect saved = new Rect(d.getBounds());
-        int n = 12;
+        int n = 32;   // fewer points can miss a small coloured logo on white, and the glow turns grey
         Bitmap bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         d.setBounds(0, 0, n, n);
         d.draw(c);
         d.setBounds(saved);
+        int[] pixels = new int[n * n];
+        bmp.getPixels(pixels, 0, n, 0, 0, n, n);
+        bmp.recycle();
         float[] hsv = new float[3];
         int best = 0xFF444444;
         float bestScore = -1f;
         long r = 0, g = 0, b = 0;
-        for (int y = 0; y < n; y++) {
-            for (int x = 0; x < n; x++) {
-                int p = bmp.getPixel(x, y);
-                r += Color.red(p);
-                g += Color.green(p);
-                b += Color.blue(p);
-                Color.colorToHSV(p, hsv);
-                float score = hsv[1] * Math.min(1f, hsv[2] * 1.4f);   // saturated and not too dark
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = p;
-                }
+        for (int p : pixels) {
+            r += Color.red(p);
+            g += Color.green(p);
+            b += Color.blue(p);
+            Color.colorToHSV(p, hsv);
+            float score = hsv[1] * Math.min(1f, hsv[2] * 1.4f);   // saturated and not too dark
+            if (score > bestScore) {
+                bestScore = score;
+                best = p;
             }
         }
-        bmp.recycle();
         if (bestScore < 0.25f) {   // nearly monochrome banner (e.g. white): use its average, lifted
             int avg = Color.rgb((int) (r / (n * n)), (int) (g / (n * n)), (int) (b / (n * n)));
             Color.colorToHSV(avg, hsv);
@@ -445,9 +455,15 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
                     if (listener != null && p != RecyclerView.NO_POSITION) listener.onTileMenu(p);
                     return true;
                 }
-                if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return false;
                 int pos = getBindingAdapterPosition();
-                return listener != null && pos != RecyclerView.NO_POSITION && listener.onTileVerticalKey(pos, keyCode);
+                if (listener == null || pos == RecyclerView.NO_POSITION) return false;
+                switch (keyCode) {
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                    case KeyEvent.KEYCODE_DPAD_DOWN: return listener.onTileVerticalKey(pos, keyCode);
+                    case KeyEvent.KEYCODE_DPAD_LEFT:
+                    case KeyEvent.KEYCODE_DPAD_RIGHT: return listener.onTileSideKey(pos, keyCode);
+                    default: return false;
+                }
             });
 
             card.setOnFocusChangeListener((view, focused) -> {

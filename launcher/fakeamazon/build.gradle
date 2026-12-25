@@ -1,0 +1,17 @@
+// A stand-in for Amazon's home screen, for the virtual TV only (tools/virtual_tv.py): the Home key opens it, as on a
+// Fire TV, and the launcher has to come back. A real Fire TV refuses it: the true one is a system app.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.amazon.tv.launcher'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 28
+        targetSdk 29
+        versionCode 1
+        versionName '1'
+    }
+}

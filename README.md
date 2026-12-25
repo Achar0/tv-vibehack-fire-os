@@ -38,20 +38,34 @@ Tested on a Fire TV Stick 4K (`AFTKM`), Fire OS 8.1.8.2 (Android 11).
   `WRITE_SECURE_SETTINGS`).
   - Without that permission, it opens Amazon's Developer Options straight on the Debug ADB row. That
   screen was found by reverse-engineering Amazon's Settings app.
-- **Clock screensaver** replaces Amazon's, using the same idle timer. It shows a page from the home NAS when the NAS can be reached (`ClockDream.TV_URL`), and the clock otherwise.
+- **Clock screensaver** replaces Amazon's, using the same idle timer. It shows a page of your own when it can be reached (here the home NAS's; `nas_page_url` in `config.xml`), and the clock otherwise. Back on Home opens the same page until the next key.
 - **Phone control**: Settings > Appearance > Phone control shows a QR. The page it opens reorders, renames and hides tiles and types into the field selected on the TV, with Amazon's keyboard hidden while the page is open. Local network only, plain HTTP, random code in the address; it stops after 30 idle minutes.
 
   <img src="docs/images/phone-control.png" width="260" alt="Phone page with a text box and a list of apps with move and hide buttons">
 
 - **Scheduled wake** (off by default): at the time set in `config.xml` the stick wakes the television over HDMI-CEC and opens that page, unless another app is in use. After 90 minutes without a key press it goes back to standby (`WakeSchedule`, `TvPageActivity`).
-- **Launcher language**: English, Italiano, 中文 (Simplified), independent of the TV's language.
+- **Launcher language**: English, Italiano, 中文 (Simplified), independent of the TV's language. Clock and dates follow it.
 - **Apple TV–style motion**: critically damped springs, a slight tilt toward the D-pad direction,
   press-in on OK. Only transform and opacity are animated, and the TV's animation scale is respected.
-- **Small**: release build with R8 and resource shrinking, **≈ 0.75 MB** (the debug build was 3.6 MB).
+- **Holidays**: a few seconds of snow the first time Home opens each day from 8 December to 6 January, confetti on New Year's Day, and a greeting. Settings → Appearance → Holiday snow turns it off. The snow comes from cleanyourtv.
+- **Small**: release build with R8 and resource shrinking, **≈ 0.95 MB** (the debug build is 5.5 MB).
   Network use: the IPTV picker's playlist download and the NAS page on the local network.
 - **Debloat list** for the AFTKM: [`examples/amazon-fire-tv-stick-4k-aftkm/debloat.txt`](examples/amazon-fire-tv-stick-4k-aftkm/debloat.txt).
   - 58 packages, disabled and never uninstalled: the original 21 plus 37 from cleanyourtv's list for the same model.
   - Amazon's own home can't be removed on a locked stick: [why](docs/what-we-did.md#9-can-amazons-home-be-removed-nov-4).
+
+## Since Dec 24
+
+Tried on a virtual TV with Android 11, before and after ([how](docs/what-we-did.md#12-harder-to-break-dec-24)):
+
+- **The page can no longer take the launcher down.** When Android ended the page's web engine to free memory, the whole
+  launcher ended with it, Home service included. Now the clock is what's left on screen.
+- **The Home service comes back by itself** after a force stop, once the launcher is opened. Before, Home stayed Amazon's until
+  a computer turned the service on again. Other apps' accessibility services are left alone, also by the install scripts.
+- **Memory goes back to the app in front.** The page runs in a process of its own, which ends with it: after one
+  screensaver the launcher uses 42 MB instead of 105 or more. When the TV runs short, it also gives up its wallpaper and tiles.
+- **Every change is tried on a virtual TV** ([`tools/virtual_tv.py`](tools/virtual_tv.py)), here and on GitHub, with a stand-in
+  for Amazon's home. How to keep the project up to date: [`docs/updating.md`](docs/updating.md).
 
 ## Since Nov 5
 
@@ -69,38 +83,33 @@ Tested on a Fire TV Stick 4K (`AFTKM`), Fire OS 8.1.8.2 (Android 11).
 
 ## Compared with cleanyourtv
 
-cleanyourtv (v3.3, Nov 2026; checked against its code on Nov 4) is the far bigger project: hundreds of TV models, 31 languages, themes and
-add-ons. On Fire TV, though, its README says it does **"the debloat half only, since Fire OS will not hand
-Home to a third-party launcher"**. That missing half is what this version adds.
+cleanyourtv (v3.8, checked against its code on Dec 24) is the far bigger project: hundreds of TV models, 36 languages, themes and
+add-ons. This version is for one Fire TV Stick, and goes further there.
 
-| | cleanyourtv 3.3 | This version |
+| | cleanyourtv 3.8 | This version |
 |---|---|---|
 | **Scope** | Any Android / Google TV; Fire TV debloat lists for many models | Fire TV Stick 4K (AFTKM), one owner's setup |
-| **Home on Fire TV** | Documented as debloat only. Its generic `stock_home_redirect` (Oct 2026, for XGIMI / TCL / Google TV firmware that turns the stock launcher back on) uses the same window-based idea, but has no Fire OS Settings pass-through or Back handling | Taken over via the accessibility redirect, with Settings pass-through and Back handling |
-| **Home redirect speed** | n/a | Launcher focused ~0.28 s after Amazon's home starts |
-| **Fire OS settings from the launcher** | n/a on Fire TV | Pass-through; Back returns to the Settings panel |
+| **Home on Fire TV** | On Fire OS 8 with `stock_home_redirect`, which reacts to Amazon's window (since [PR #3276](https://github.com/Gathin23/cleanyourtv/pull/3276), sent from here) | Also follows the system log, so it reacts before that window, behind the launcher's last frame |
+| **Fire OS settings from the launcher** | Opens Amazon's screen directly | Pass-through; Back returns to the Settings panel |
 | **Settings on the TV** | Hold OK on Settings → launcher settings page | Two-pane panel: Device / Appearance / About |
 | **ADB on/off** | Through the TV's own menus | One switch in Settings (`WRITE_SECURE_SETTINGS`); falls back to Amazon's Debug ADB screen |
-| **Languages** | 31, follows the TV, right-to-left for Hebrew | 3 chosen in the launcher (en / it / zh) + German strings from tv-vibehack |
-| **Themes / module cards / add-ons** | Yes (21 themes, cards, add-ons) | No |
-| **App library, tile menu (move / remove)** | Yes | Long-press = App info only |
+| **Languages** | 36, follows the TV, right-to-left for Hebrew | 3 chosen in the launcher (en / it / zh) + German strings from tv-vibehack |
+| **Themes / module cards / add-ons** | Yes (35 themes, cards, add-ons) | No |
+| **App library** | Yes | Hidden apps in Settings |
+| **Tile menu (hold OK)** | Move, dock, App info, Remove | Move, Hide, App info, Uninstall; also from a phone |
 | **Inputs (HDMI / AV / Live TV)** | Yes | Hidden: a stick has none |
 | **Clock screensaver** | Drifting clock | Clock with a slow colour glow; replaces Amazon's |
-| **Size** | ≈ 572 KB | ≈ 0.75 MB (includes 1376×768 wallpapers) |
-| **Network permission** | None | None |
-| **Rollback** | `tools/restore.*` | Same, plus [`tools/rollback-firetv.sh`](tools/rollback-firetv.sh): reinstalls a saved earlier build and the old screensaver settings |
+| **Size** | ≈ 609 KB | ≈ 0.95 MB (includes 1376×768 wallpapers) |
+| **Network permission** | None | Yes: the page, the IPTV playlist, phone control |
+| **Rollback** | `tools/restore.*` | Same, plus [`tools/save-firetv.sh`](tools/save-firetv.sh): keeps the installed build, with a script that puts it back |
 
-**In short:** on any Android or Google TV, use cleanyourtv. On a Fire TV, cleanyourtv's debloat list plus
-this launcher gives you the home screen back.
-
-Testing showed that cleanyourtv's own launcher can do the same on Fire OS through `stock_home_redirect`; only its install
-script stopped short. [PR #3276](https://github.com/Gathin23/cleanyourtv/pull/3276) fixes that upstream (open, waiting
-for a maintainer).
+**In short:** on any Android or Google TV, use cleanyourtv. On a Fire TV Stick with Fire OS 8 both give you the home
+screen back; this one is made for it.
 
 ## Compared with tv-vibehack
 
 [benfirad/tv-vibehack](https://github.com/benfirad/tv-vibehack) is the base: this repo starts from its `main`
-(last changed 2026-10-19) and is 30 commits ahead, 0 behind. 64 files changed, +2,383 / −1,488.
+and holds everything in it (nothing new there since 2026-10-19).
 
 | | tv-vibehack `main` | This version |
 |---|---|---|
@@ -114,10 +123,10 @@ for a maintainer).
 | **Languages** | English, German | English, Italiano, 中文 chosen in Settings (German strings kept) |
 | **Motion** | Duration-based focus animations | Critically damped springs, tilt toward the D-pad direction, press-in on OK; respects the TV's animation scale |
 | **Focus highlight** | Could appear above the dock for a moment on Down from the top bar | Waits until the dock has settled |
-| **Release build** | No shrinking (≈ 3.5 MB) | R8 + resource shrinking, wallpapers recompressed: ≈ 0.75 MB |
-| **Permissions** | Includes INTERNET | INTERNET only for the IPTV playlist; WRITE_SECURE_SETTINGS (ADB switch) and READ_LOGS (Home without Amazon's flash), both granted by the install script |
-| **Unit tests** | None | 28 JVM tests for the logic (choices, ADB fallbacks, language defaults, Back vs Home, highlight placement) |
-| **Rollback** | `tools/restore*` | Plus [`tools/rollback-firetv.sh`](tools/rollback-firetv.sh) to go back to a saved earlier build |
+| **Release build** | No shrinking (≈ 3.5 MB) | R8 + resource shrinking, wallpapers recompressed: ≈ 0.95 MB |
+| **Permissions** | Includes INTERNET | INTERNET for the page, the IPTV playlist and phone control; WRITE_SECURE_SETTINGS (ADB switch, repairing the Home service) and READ_LOGS (Home without Amazon's flash), both granted by the install script |
+| **Tests** | None | Unit tests for the logic (more than 120) and a run on a virtual TV, on every change |
+| **Rollback** | `tools/restore*` | Plus [`tools/save-firetv.sh`](tools/save-firetv.sh) before an update and its `rollback-firetv.sh` to go back |
 
 ## Install (Fire TV)
 
@@ -133,6 +142,8 @@ for a maintainer).
    It builds the release APK, installs it, grants `WRITE_SECURE_SETTINGS`, sets the Clock screensaver
    and enables the Home override.
 4. Turn ADB off afterwards: Settings → Device → Debug ADB.
+
+Updating it later: [`docs/updating.md`](docs/updating.md).
 
 Personal choices live in [`launcher/app/src/main/res/values/config.xml`](launcher/app/src/main/res/values/config.xml):
 dock apps, hidden apps, columns.

@@ -1,0 +1,33 @@
+# Once a week: is there something new in the launchers this one comes from? The list goes into one issue, which is
+# updated and not opened again. How to read it: docs/updating.md. GitHub turns this off after 60 days without commits;
+# to turn it on again: Actions, "Upstream news", Enable workflow.
+name: Upstream news
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look, and write the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/upstream-news.sh > "$RUNNER_TEMP/news.md"
+          [ -s "$RUNNER_TEMP/news.md" ] || { echo "Nothing new."; exit 0; }
+          issue=$(gh issue list --label upstream --state open --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file "$RUNNER_TEMP/news.md"
+          else
+            gh label create upstream --description "News from the original launchers" --color 5319e7 --force
+            gh issue create --title "News in the original launchers" --label upstream --body-file "$RUNNER_TEMP/news.md"
+          fi

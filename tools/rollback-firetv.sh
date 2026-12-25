@@ -1,53 +1,52 @@
 #!/usr/bin/env bash
-# Put a Fire TV back on an earlier launcher build (e.g. the one running before an upgrade).
-#
-#   Keep this script in a folder with the saved APK and its .sha256, then:
-#   TV_HOST=<stick ip> ./rollback-firetv.sh
-#
-# Before upgrading, save the installed build next to it:
-#   adb pull $(adb shell pm path com.gathin.tvhome | cut -d: -f2) installed-before-redesign.apk
-#   sha256sum installed-before-redesign.apk > installed-before-redesign.apk.sha256
-# Works offline. Same package, key and versionCode, so `install -r` works in either direction.
+# Put the Fire TV back on the launcher it had before an update. Run it from the folder that tools/save-firetv.sh made:
+#   TV_HOST=<fire-tv-ip> ./rollback-firetv.sh
+# Works offline. Same package, key and versionCode, so `install -r` works in both directions.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${TV_HOST:?set TV_HOST to the Fire TV IP address, e.g. TV_HOST=192.168.1.50 $0}"
-T="$TV_HOST:5555"
+T="$TV_HOST"; [[ $T == *:* ]] || T="$T:5555"
 SVC=com.gathin.tvhome/com.gathin.tvhome.TvAccessibilityService
 
-# The exact APK pulled from the TV before the new install (step 7), else the one rebuilt from
-# the known-good-2026-11-03 tag. Both are checked against their saved SHA-256.
-APK=installed-before-redesign.apk
-[ -f "$APK" ] || APK=launcher-known-good-d3d3ec9.apk
-sha256sum -c "$APK.sha256" >/dev/null || { echo "Checksum mismatch for $APK, not installing."; exit 1; }
+APK=launcher.apk
+sha256sum -c "$APK.sha256" >/dev/null || { echo "$APK is missing or damaged: not installing."; exit 1; }
 
 adb connect "$T" >/dev/null
 adb -s "$T" install -r "$APK"
-adb -s "$T" shell pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION || true
+for permission in ACCESS_FINE_LOCATION WRITE_SECURE_SETTINGS READ_LOGS; do   # an older build may not ask for them all
+  adb -s "$T" shell pm grant com.gathin.tvhome android.permission.$permission 2>/dev/null || true
+done
 
-# The new build pointed the screensaver at its own clock, which the old launcher doesn't have.
-# Restore what the TV had before (saved in step 7); without that file, hand it back to Amazon.
+# The screensaver the TV had then; without that file, Fire OS's own.
 if [ -f settings-before.txt ]; then
   while IFS='=' read -r key value; do
     if [ "$value" = "null" ] || [ -z "$value" ]; then
-      adb -s "$T" shell settings delete secure "$key" >/dev/null || true
+      adb -s "$T" shell settings delete secure "$key" </dev/null >/dev/null || true
     else
-      adb -s "$T" shell settings put secure "$key" "$value" || true
-    fi
+      adb -s "$T" shell settings put secure "$key" "$value" </dev/null || true
+    fi   # (without </dev/null, adb would read the rest of the file)
   done < settings-before.txt
 else
   echo "No settings-before.txt: resetting the screensaver to Fire OS's default."
   adb -s "$T" shell settings delete secure screensaver_components >/dev/null || true
 fi
 
-# A reinstall unbinds the Home override; enable it again and wait until it is bound.
-adb -s "$T" shell settings delete secure enabled_accessibility_services >/dev/null
+# A reinstall unbinds the Home service: take it out of Android's list and put it back, without touching
+# other apps' services. (tools/home-service.sh does the same; this script must work away from the repo.)
+others=$(adb -s "$T" shell settings get secure enabled_accessibility_services | tr -d '\r' | tr ':' '\n' |
+  { grep -vE '^(null)?$|^com\.gathin\.tvhome/' || true; } | paste -sd: -)
+if [ -n "$others" ]; then
+  adb -s "$T" shell "settings put secure enabled_accessibility_services '$others'"
+else
+  adb -s "$T" shell settings delete secure enabled_accessibility_services >/dev/null
+fi
 sleep 1
-adb -s "$T" shell settings put secure enabled_accessibility_services "$SVC"
+adb -s "$T" shell "settings put secure enabled_accessibility_services '${others:+$others:}$SVC'"
 adb -s "$T" shell settings put secure accessibility_enabled 1
 for _ in $(seq 1 20); do
-  adb -s "$T" shell dumpsys accessibility | grep -q "Enabled services:{{$SVC}}" && break
+  [[ $(adb -s "$T" shell dumpsys accessibility) == *"Enabled services:"*"$SVC"* ]] && break
   sleep 0.5
 done
 sleep 1
 adb -s "$T" shell am start -n com.gathin.tvhome/.MainActivity >/dev/null
-echo "Rolled back to $APK. Press Home on the remote to check."
+echo "The earlier launcher is back. Press Home on the remote to check."
