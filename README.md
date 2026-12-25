@@ -63,7 +63,7 @@ Tried on a virtual TV with Android 11, before and after ([how](docs/what-we-did.
 - **The Home service comes back by itself** after a force stop, once the launcher is opened. Before, Home stayed Amazon's until
   a computer turned the service on again. Other apps' accessibility services are left alone, also by the install scripts.
 - **Memory goes back to the app in front.** The page runs in a process of its own, which ends with it: after one
-  screensaver the launcher uses 42 MB instead of 105 or more. When the TV runs short, it also gives up its wallpaper and tiles.
+  screensaver the launcher uses 42 MB instead of 105 or more (virtual TV; 66 MB on the real stick). When the TV runs short, it also gives up its wallpaper and tiles.
 - **Every change is tried on a virtual TV** ([`tools/virtual_tv.py`](tools/virtual_tv.py)), here and on GitHub, with a stand-in
   for Amazon's home. How to keep the project up to date: [`docs/updating.md`](docs/updating.md).
 

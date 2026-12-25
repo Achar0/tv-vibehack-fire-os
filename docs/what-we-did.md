@@ -210,7 +210,7 @@ defects, then with the new one.
 |---|---|---|
 | With the NAS page open, Android ended its web engine to free memory: the launcher died with it, and so did the Home service | Nothing answered `onRenderProcessGone`, and then Android ends the whole app | The clock stays on screen and the page is tried again later. Launcher and service don't notice |
 | After a **force stop** the Home service stayed off for good, marked as crashed | Android turns off a force-stopped app's accessibility services and only a computer could turn them on again | The launcher notices when it opens and takes its service out of Android's list and puts it back (it has the permission for the ADB switch already) |
-| After one screensaver with the NAS page, the launcher kept 105–118 MB until the next reboot | A web view leaves its engine loaded in the process that opened it | Screensaver and page have a process of their own, which ends 2 s after them. The launcher stays at 42 MB |
+| After one screensaver with the NAS page, the launcher kept 105–118 MB until the next reboot | A web view leaves its engine loaded in the process that opened it | Screensaver and page have a process of their own, which ends 2 s after them. The launcher stays at 42 MB on the virtual TV, 66 MB on the real one |
 | Memory was never given back while an app was in front | Nothing reacted to Android's memory warnings | Low: the wallpaper goes. Critical: the tiles too (41 → 36 MB). Both are back when Home opens, with the focus where it was |
 | The install and restore scripts erased other apps' accessibility services | They deleted the whole list | They only touch this launcher's entry |
 | Going back to an earlier build restored only the first of the saved settings | `adb shell` inside `while read` swallowed the rest of the file: the same trap as in section 8 | Fixed, and tried from start to end |
@@ -240,4 +240,15 @@ defects, then with the new one.
 tile, and the "no internet" mark on the Wi-Fi button (at home the DNS blocker could trip Android's check, and the mark
 would be wrong).
 
-Not tried on the real stick yet: Amazon's own Home and Settings, and Fire OS starting the screensaver in the new process.
+**On the real Fire TV** (25 December 2026, over ADB)
+
+- Tiles, wallpaper, permissions, screensaver and the scheduled wake survived the update. No crash.
+- Home from an app brings the launcher back in about 1.3 s. Fire OS settings open from the launcher's menu and stay open.
+- Fire OS starts the screensaver in the new process. A key closes it, and 5 s later the process is gone with its 90 MB.
+- The launcher uses **66 MB** after use, not the 42 of the virtual TV: 19 of them are graphics memory.
+  One reading of the old build, just before the update, said 84.
+
+- Back from Fire OS settings returns to the launcher's Settings. Tried by the owner with the real remote, because
+  injected keys don't reach accessibility services.
+
+Still to try with the remote: the TV key.
